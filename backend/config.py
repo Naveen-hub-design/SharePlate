@@ -1,5 +1,6 @@
 import os
 from datetime import timedelta
+import urllib.parse
 from dotenv import load_dotenv
 
 # Load root .env or backend .env
@@ -12,12 +13,65 @@ if os.path.exists(os.path.join(root_dir, ".env")):
 else:
     load_dotenv(os.path.join(basedir, ".env"))
 
-import urllib.parse
+INSECURE_SECRETS = {
+    "shareplate-production-grade-default-key-391823",
+    "shareplate-jwt-production-secret-981273",
+    "shareplate-dev-secret-key-32890587293847293847239",
+    "shareplate-jwt-dev-secret-key-49283749283749283749283",
+    "change-this-to-a-secure-random-string-in-production",
+    "change-this-to-a-secure-jwt-secret-in-production",
+    "your_strong_secret_key_here_min_32_chars",
+    "your_strong_jwt_secret_key_here_min_32_chars",
+    "secret",
+    "secretkey",
+    "jwtsecret",
+    "password",
+    "12345678",
+    "admin",
+}
+
+DEV_FALLBACK_SECRET_KEY = "shareplate-dev-secret-key-32890587293847293847239"
+DEV_FALLBACK_JWT_SECRET_KEY = "shareplate-jwt-dev-secret-key-49283749283749283749283"
+
+
+def validate_production_secrets(secret_key: str | None, jwt_secret_key: str | None) -> None:
+    """
+    Validates that production secrets are non-empty, sufficiently long (at least 32 characters),
+    not using known default/insecure values, and distinct from each other.
+    Never prints actual secret values in error messages or logs.
+    """
+    errors = []
+    if not secret_key or not str(secret_key).strip():
+        errors.append("SECRET_KEY environment variable is required in production")
+    elif len(str(secret_key).strip()) < 32:
+        errors.append("SECRET_KEY must be at least 32 characters long in production")
+    elif str(secret_key).strip() in INSECURE_SECRETS:
+        errors.append("SECRET_KEY cannot use a known default or placeholder value in production")
+
+    if not jwt_secret_key or not str(jwt_secret_key).strip():
+        errors.append("JWT_SECRET_KEY environment variable is required in production")
+    elif len(str(jwt_secret_key).strip()) < 32:
+        errors.append("JWT_SECRET_KEY must be at least 32 characters long in production")
+    elif str(jwt_secret_key).strip() in INSECURE_SECRETS:
+        errors.append("JWT_SECRET_KEY cannot use a known default or placeholder value in production")
+
+    if secret_key and jwt_secret_key and str(secret_key).strip() == str(jwt_secret_key).strip():
+        errors.append("SECRET_KEY and JWT_SECRET_KEY must be distinct in production")
+
+    if errors:
+        raise ValueError("Production configuration error: " + "; ".join(errors))
+
 
 class Config:
-    SECRET_KEY = os.getenv("SECRET_KEY", "shareplate-production-grade-default-key-391823")
-    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "shareplate-jwt-production-secret-981273")
+    ENV = os.getenv("FLASK_ENV", os.getenv("ENV", "development")).strip().lower()
+    IS_PRODUCTION = ENV in ("production", "prod")
+
+    # In production, fallback defaults are strictly disallowed.
+    # In development, safe local defaults allow quick onboarding.
+    SECRET_KEY = os.getenv("SECRET_KEY") if IS_PRODUCTION else os.getenv("SECRET_KEY", DEV_FALLBACK_SECRET_KEY)
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY") if IS_PRODUCTION else os.getenv("JWT_SECRET_KEY", DEV_FALLBACK_JWT_SECRET_KEY)
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=int(os.getenv("JWT_ACCESS_TOKEN_EXPIRES_MINUTES", "120")))
+    JWT_REFRESH_TOKEN_EXPIRES = timedelta(days=int(os.getenv("JWT_REFRESH_TOKEN_EXPIRES_DAYS", "30")))
     
     # Database config
     DB_TYPE = os.getenv("DB_TYPE", "sqlite").strip().lower()
@@ -71,8 +125,30 @@ class Config:
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
     GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
 
+
+class DevelopmentConfig(Config):
+    ENV = "development"
+    IS_PRODUCTION = False
+    DEBUG = True
+    SECRET_KEY = os.getenv("SECRET_KEY", DEV_FALLBACK_SECRET_KEY)
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", DEV_FALLBACK_JWT_SECRET_KEY)
+
+
+class ProductionConfig(Config):
+    ENV = "production"
+    IS_PRODUCTION = True
+    DEBUG = False
+    SECRET_KEY = os.getenv("SECRET_KEY")
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+
+
 class TestConfig(Config):
     TESTING = True
+    ENV = "testing"
+    IS_PRODUCTION = False
+    SECRET_KEY = "test-only-secret-key-for-shareplate-automated-tests-32chars"
+    JWT_SECRET_KEY = "test-only-jwt-secret-key-for-shareplate-automated-tests-32chars"
+
     if Config.USE_SQLITE:
         SQLITE_TEST_PATH = os.path.abspath(os.path.join(root_dir, "shareplate_test.db")).replace("\\", "/")
         env_test_url = os.getenv("TEST_DATABASE_URL", "").strip()

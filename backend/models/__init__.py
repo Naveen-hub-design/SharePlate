@@ -6,6 +6,7 @@ from backend.models.pickup import PickupRecord
 from backend.models.notification import Notification
 from backend.models.safety_report import SafetyReport
 from backend.models.audit_log import AuditLog
+from backend.models.token_blocklist import TokenBlocklist
 
 __all__ = [
     "User",
@@ -17,4 +18,5 @@ __all__ = [
     "Notification",
     "SafetyReport",
     "AuditLog",
+    "TokenBlocklist",
 ]

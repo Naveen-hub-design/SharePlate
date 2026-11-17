@@ -1,13 +1,26 @@
 import os
 import click
 from flask import Flask, jsonify, send_from_directory
-from backend.config import Config
+from backend.config import Config, ProductionConfig, DevelopmentConfig, validate_production_secrets
 from backend.extensions import db, migrate, jwt, cors, ma
 from backend.models import User, Organization
 
-def create_app(config_class=Config):
+def create_app(config_class=None):
+    if config_class is None:
+        env = os.getenv("FLASK_ENV", os.getenv("ENV", "development")).strip().lower()
+        config_class = ProductionConfig if env in ("production", "prod") else DevelopmentConfig
+
     app = Flask(__name__)
     app.config.from_object(config_class)
+    
+    # Enforce strict production secret validation
+    if app.config.get("IS_PRODUCTION") or app.config.get("ENV") in ("production", "prod"):
+        app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
+        app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY")
+        validate_production_secrets(
+            app.config.get("SECRET_KEY"),
+            app.config.get("JWT_SECRET_KEY")
+        )
     
     # Ensure upload directory exists
     os.makedirs(os.path.join(app.config["UPLOAD_FOLDER"], "food"), exist_ok=True)
@@ -93,7 +106,23 @@ def create_app(config_class=Config):
     def server_error(e):
         return jsonify({"error": "An internal server error occurred"}), 500
 
-    # JWT Error Handlers
+    # JWT Blocklist and Error Handlers
+    @jwt.token_in_blocklist_loader
+    def check_if_token_revoked(jwt_header, jwt_payload):
+        from backend.models.token_blocklist import TokenBlocklist
+        jti = jwt_payload.get("jti")
+        if not jti:
+            return True
+        return TokenBlocklist.is_token_revoked(jti)
+
+    @jwt.revoked_token_loader
+    def revoked_token_callback(jwt_header, jwt_payload):
+        token_type = jwt_payload.get("type", "token")
+        return jsonify({
+            "error": "Token has been revoked",
+            "detail": f"This {token_type} is no longer valid. Please re-authenticate."
+        }), 401
+
     @jwt.unauthorized_loader
     def missing_token_callback(reason):
         return jsonify({"error": "Authorization token required", "detail": reason}), 401

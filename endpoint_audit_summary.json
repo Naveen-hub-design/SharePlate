@@ -5,7 +5,7 @@
     "url": "/api/v1/health",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 1.4,
+    "latency_ms": 3.7,
     "passed": true,
     "summary": "online"
   },
@@ -15,7 +15,7 @@
     "url": "/api/v1/auth/register",
     "expected": 201,
     "actual": 201,
-    "latency_ms": 24.1,
+    "latency_ms": 89.2,
     "passed": true,
     "summary": "Registration successful. Organization submitt"
   },
@@ -25,7 +25,7 @@
     "url": "/api/v1/auth/login",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 11.8,
+    "latency_ms": 21.5,
     "passed": true,
     "summary": "Login successful"
   },
@@ -35,7 +35,7 @@
     "url": "/api/v1/auth/login",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 12.2,
+    "latency_ms": 17.6,
     "passed": true,
     "summary": "Login successful"
   },
@@ -45,7 +45,7 @@
     "url": "/api/v1/auth/login",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 9.5,
+    "latency_ms": 17.6,
     "passed": true,
     "summary": "Login successful"
   },
@@ -55,7 +55,7 @@
     "url": "/api/v1/auth/me",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 2.0,
+    "latency_ms": 10.8,
     "passed": true,
     "summary": "['user']"
   },
@@ -65,9 +65,19 @@
     "url": "/api/v1/auth/profile",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 8.8,
+    "latency_ms": 27.3,
     "passed": true,
     "summary": "Profile updated"
+  },
+  {
+    "name": "Login Temp For Logout Test",
+    "method": "POST",
+    "url": "/api/v1/auth/login",
+    "expected": 200,
+    "actual": 200,
+    "latency_ms": 37.4,
+    "passed": true,
+    "summary": "Login successful"
   },
   {
     "name": "Auth Logout",
@@ -75,9 +85,9 @@
     "url": "/api/v1/auth/logout",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 6.5,
+    "latency_ms": 25.0,
     "passed": true,
-    "summary": "Successfully logged out. Client tokens cleare"
+    "summary": "Successfully logged out. Tokens have been rev"
   },
   {
     "name": "Get My Organization",
@@ -85,7 +95,7 @@
     "url": "/api/v1/organizations/my",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 2.0,
+    "latency_ms": 10.0,
     "passed": true,
     "summary": "['organization']"
   },
@@ -95,17 +105,17 @@
     "url": "/api/v1/organizations/my",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 21.3,
+    "latency_ms": 52.2,
     "passed": true,
     "summary": "Organization updated successfully"
   },
   {
     "name": "Get Public Organization Profile",
     "method": "GET",
-    "url": "/api/v1/organizations/8",
+    "url": "/api/v1/organizations/1",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 0.4,
+    "latency_ms": 2.0,
     "passed": true,
     "summary": "['organization']"
   },
@@ -115,7 +125,7 @@
     "url": "/api/v1/safety/categories-and-allergens",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 0.3,
+    "latency_ms": 1.7,
     "passed": true,
     "summary": "['allergens', 'categories', 'regulatory_refer"
   },
@@ -125,7 +135,7 @@
     "url": "/api/v1/safety/checklist",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 0.2,
+    "latency_ms": 1.2,
     "passed": true,
     "summary": "['checklist']"
   },
@@ -135,7 +145,7 @@
     "url": "/api/v1/safety/reports",
     "expected": 201,
     "actual": 201,
-    "latency_ms": 16.2,
+    "latency_ms": 63.9,
     "passed": true,
     "summary": "Food safety report submitted. Platform safety"
   },
@@ -145,37 +155,37 @@
     "url": "/api/v1/donations",
     "expected": 201,
     "actual": 201,
-    "latency_ms": 20.0,
+    "latency_ms": 73.7,
     "passed": true,
     "summary": "Donation created successfully as DRAFT."
   },
   {
     "name": "Get Donation Detail",
     "method": "GET",
-    "url": "/api/v1/donations/3",
+    "url": "/api/v1/donations/1",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 3.0,
+    "latency_ms": 15.7,
     "passed": true,
     "summary": "['donation']"
   },
   {
     "name": "Update Donation",
     "method": "PUT",
-    "url": "/api/v1/donations/3",
+    "url": "/api/v1/donations/1",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 21.0,
+    "latency_ms": 46.3,
     "passed": true,
     "summary": "Donation updated successfully"
   },
   {
     "name": "Publish Donation",
     "method": "POST",
-    "url": "/api/v1/donations/3/publish",
+    "url": "/api/v1/donations/1/publish",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 17.2,
+    "latency_ms": 64.7,
     "passed": true,
     "summary": "Donation listing published successfully"
   },
@@ -185,7 +195,7 @@
     "url": "/api/v1/donations/my",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 4.6,
+    "latency_ms": 15.3,
     "passed": true,
     "summary": "['donations']"
   },
@@ -195,7 +205,7 @@
     "url": "/api/v1/donations",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 2.8,
+    "latency_ms": 10.5,
     "passed": true,
     "summary": "['donations', 'page', 'per_page']"
   },
@@ -205,7 +215,7 @@
     "url": "/api/v1/donations/discover?category=COOKED_MEALS",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 2.6,
+    "latency_ms": 10.3,
     "passed": true,
     "summary": "['donations', 'page', 'per_page']"
   },
@@ -215,27 +225,27 @@
     "url": "/api/v1/donations/upload-image",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 26.2,
+    "latency_ms": 148.0,
     "passed": true,
     "summary": "File uploaded successfully"
   },
   {
     "name": "Create Donation Claim (20 Portions)",
     "method": "POST",
-    "url": "/api/v1/requests/donations/3",
+    "url": "/api/v1/requests/donations/1",
     "expected": 201,
     "actual": 201,
-    "latency_ms": 41.4,
+    "latency_ms": 127.9,
     "passed": true,
     "summary": "Donation claim request submitted successfully"
   },
   {
     "name": "Get Donation Requests (/donations/<id>/requests)",
     "method": "GET",
-    "url": "/api/v1/donations/3/requests",
+    "url": "/api/v1/donations/1/requests",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 2.6,
+    "latency_ms": 11.2,
     "passed": true,
     "summary": "['requests']"
   },
@@ -245,7 +255,7 @@
     "url": "/api/v1/requests/my",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 3.4,
+    "latency_ms": 12.4,
     "passed": true,
     "summary": "['requests']"
   },
@@ -255,47 +265,47 @@
     "url": "/api/v1/requests/my",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 3.6,
+    "latency_ms": 10.7,
     "passed": true,
     "summary": "['requests']"
   },
   {
     "name": "Approve Claim Request",
     "method": "POST",
-    "url": "/api/v1/requests/7/approve",
+    "url": "/api/v1/requests/1/approve",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 28.1,
+    "latency_ms": 76.8,
     "passed": true,
     "summary": "Request approved. Secure handover OTP generat"
   },
   {
     "name": "Create Donation Claim Alias (/donations/<id>/request)",
     "method": "POST",
-    "url": "/api/v1/donations/3/request",
+    "url": "/api/v1/donations/1/request",
     "expected": 201,
     "actual": 201,
-    "latency_ms": 26.6,
+    "latency_ms": 64.7,
     "passed": true,
     "summary": "Donation claim request submitted successfully"
   },
   {
     "name": "Reject Claim Request",
     "method": "POST",
-    "url": "/api/v1/requests/8/reject",
+    "url": "/api/v1/requests/2/reject",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 31.4,
+    "latency_ms": 75.9,
     "passed": true,
     "summary": "Request rejected"
   },
   {
     "name": "Cancel Claim Request",
     "method": "POST",
-    "url": "/api/v1/requests/9/cancel",
+    "url": "/api/v1/requests/3/cancel",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 49.6,
+    "latency_ms": 78.7,
     "passed": true,
     "summary": "Request cancelled successfully and reserved p"
   },
@@ -305,7 +315,7 @@
     "url": "/api/v1/pickups/verify",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 55.4,
+    "latency_ms": 113.2,
     "passed": true,
     "summary": "Pickup verified and completed successfully!"
   },
@@ -315,7 +325,7 @@
     "url": "/api/v1/pickups/history",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 3.3,
+    "latency_ms": 15.9,
     "passed": true,
     "summary": "['pickups']"
   },
@@ -325,7 +335,7 @@
     "url": "/api/v1/pickups/verify-and-complete",
     "expected": 409,
     "actual": 409,
-    "latency_ms": 4.3,
+    "latency_ms": 9.8,
     "passed": true,
     "summary": "Pickup has already been verified and recorded"
   },
@@ -335,17 +345,17 @@
     "url": "/api/v1/notifications",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 7.6,
+    "latency_ms": 30.1,
     "passed": true,
     "summary": "['notifications', 'page', 'per_page']"
   },
   {
     "name": "Mark Notification Read",
     "method": "PUT",
-    "url": "/api/v1/notifications/14/read",
+    "url": "/api/v1/notifications/6/read",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 10.8,
+    "latency_ms": 24.5,
     "passed": true,
     "summary": "Notification marked as read"
   },
@@ -355,7 +365,7 @@
     "url": "/api/v1/notifications/read-all",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 9.3,
+    "latency_ms": 30.1,
     "passed": true,
     "summary": "All notifications marked as read"
   },
@@ -365,7 +375,7 @@
     "url": "/api/v1/ai/listing-assistant",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 0.5,
+    "latency_ms": 5.0,
     "passed": true,
     "summary": "['completeness_score', 'missing_fields', 'rec"
   },
@@ -375,7 +385,7 @@
     "url": "/api/v1/ai/analyze-photo",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 1.1,
+    "latency_ms": 6.1,
     "passed": true,
     "summary": "['photo_url', 'provider', 'requires_donor_con"
   },
@@ -385,7 +395,7 @@
     "url": "/api/v1/ai/explain-match",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 4.4,
+    "latency_ms": 13.0,
     "passed": true,
     "summary": "['criteria_breakdown', 'deterministic_verific"
   },
@@ -395,7 +405,7 @@
     "url": "/api/v1/analytics/impact",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 11.9,
+    "latency_ms": 50.5,
     "passed": true,
     "summary": "['category_distribution', 'impact', 'methodol"
   },
@@ -405,7 +415,7 @@
     "url": "/api/v1/analytics/donor-dashboard",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 5.7,
+    "latency_ms": 20.0,
     "passed": true,
     "summary": "['active_listings_count', 'completed_listings"
   },
@@ -415,7 +425,7 @@
     "url": "/api/v1/analytics/receiver-dashboard",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 4.2,
+    "latency_ms": 62.0,
     "passed": true,
     "summary": "['approved_pickups', 'approved_pickups_count'"
   },
@@ -425,7 +435,7 @@
     "url": "/api/v1/admin/overview",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 11.7,
+    "latency_ms": 116.9,
     "passed": true,
     "summary": "['active_donations', 'completed_donations', '"
   },
@@ -435,17 +445,17 @@
     "url": "/api/v1/admin/verifications",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 1.9,
+    "latency_ms": 6.6,
     "passed": true,
     "summary": "['organizations']"
   },
   {
     "name": "Admin Review Verification",
     "method": "POST",
-    "url": "/api/v1/admin/verifications/8",
+    "url": "/api/v1/admin/verifications/1",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 24.2,
+    "latency_ms": 63.2,
     "passed": true,
     "summary": "Organization successfully verified."
   },
@@ -455,17 +465,17 @@
     "url": "/api/v1/admin/users",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 7.2,
+    "latency_ms": 13.2,
     "passed": true,
     "summary": "['users']"
   },
   {
     "name": "Admin Update User Status",
     "method": "PUT",
-    "url": "/api/v1/admin/users/12/status",
+    "url": "/api/v1/admin/users/2/status",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 13.5,
+    "latency_ms": 28.2,
     "passed": true,
     "summary": "User status updated to ACTIVE."
   },
@@ -475,17 +485,17 @@
     "url": "/api/v1/admin/safety-reports",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 3.2,
+    "latency_ms": 13.3,
     "passed": true,
     "summary": "['safety_reports']"
   },
   {
     "name": "Admin Resolve Safety Report",
     "method": "PUT",
-    "url": "/api/v1/admin/safety-reports/3",
+    "url": "/api/v1/admin/safety-reports/1",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 15.9,
+    "latency_ms": 42.8,
     "passed": true,
     "summary": "Safety report updated successfully."
   },
@@ -495,17 +505,17 @@
     "url": "/api/v1/admin/audit-logs",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 5.6,
+    "latency_ms": 29.0,
     "passed": true,
     "summary": "['logs', 'page', 'pages']"
   },
   {
     "name": "Withdraw Donation",
     "method": "POST",
-    "url": "/api/v1/donations/3/withdraw",
+    "url": "/api/v1/donations/1/withdraw",
     "expected": 200,
     "actual": 200,
-    "latency_ms": 20.9,
+    "latency_ms": 52.4,
     "passed": true,
     "summary": "Donation withdrawn successfully"
   },
@@ -515,7 +525,7 @@
     "url": "/api/v1/uploads/food/nonexistent.jpg",
     "expected": 404,
     "actual": 404,
-    "latency_ms": 0.6,
+    "latency_ms": 2.2,
     "passed": true,
     "summary": "Resource not found"
   },
@@ -525,7 +535,7 @@
     "url": "/api/v1/uploads/malicious/file.txt",
     "expected": 400,
     "actual": 400,
-    "latency_ms": 0.3,
+    "latency_ms": 1.2,
     "passed": true,
     "summary": "Invalid upload category"
   }

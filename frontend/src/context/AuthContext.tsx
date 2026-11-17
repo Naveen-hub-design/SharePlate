@@ -56,10 +56,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (email: string, password: string): Promise<User> => {
     const res = await authApi.login({ email, password });
     const receivedToken = res.data.access_token || res.data.token;
+    const receivedRefreshToken = res.data.refresh_token;
     const receivedUser = res.data.user;
     setToken(receivedToken);
     setUser(receivedUser);
     localStorage.setItem('token', receivedToken);
+    if (receivedRefreshToken) {
+      localStorage.setItem('refresh_token', receivedRefreshToken);
+    }
     localStorage.setItem('user', JSON.stringify(receivedUser));
     return receivedUser;
   };
@@ -67,10 +71,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const register = async (data: any): Promise<User> => {
     const res = await authApi.register(data);
     const receivedToken = res.data.access_token || res.data.token;
+    const receivedRefreshToken = res.data.refresh_token;
     const receivedUser = res.data.user;
     setToken(receivedToken);
     setUser(receivedUser);
     localStorage.setItem('token', receivedToken);
+    if (receivedRefreshToken) {
+      localStorage.setItem('refresh_token', receivedRefreshToken);
+    }
     localStorage.setItem('user', JSON.stringify(receivedUser));
     return receivedUser;
   };

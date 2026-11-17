@@ -25,7 +25,7 @@ def client(app):
             else:
                 db.session.execute(db.text("SET FOREIGN_KEY_CHECKS = 0;"))
             for tbl in [
-                "pickup_records", "donation_requests", "donations",
+                "token_blocklist", "pickup_records", "donation_requests", "donations",
                 "organization_verification_records", "safety_reports",
                 "notifications", "audit_logs", "organizations", "users"
             ]:

@@ -22,9 +22,13 @@ def run_endpoint_audit():
         # Ensure tables exist
         db.create_all()
         # Clean test database
-        db.session.execute(db.text("SET FOREIGN_KEY_CHECKS = 0;"))
+        is_sqlite = "sqlite" in app.config.get("SQLALCHEMY_DATABASE_URI", "")
+        if is_sqlite:
+            db.session.execute(db.text("PRAGMA foreign_keys = OFF;"))
+        else:
+            db.session.execute(db.text("SET FOREIGN_KEY_CHECKS = 0;"))
         for tbl in [
-            "pickup_records", "donation_requests", "donations",
+            "token_blocklist", "pickup_records", "donation_requests", "donations",
             "organization_verification_records", "safety_reports",
             "notifications", "audit_logs", "organizations", "users"
         ]:
@@ -32,7 +36,10 @@ def run_endpoint_audit():
                 db.session.execute(db.text(f"DELETE FROM {tbl};"))
             except Exception:
                 pass
-        db.session.execute(db.text("SET FOREIGN_KEY_CHECKS = 1;"))
+        if is_sqlite:
+            db.session.execute(db.text("PRAGMA foreign_keys = ON;"))
+        else:
+            db.session.execute(db.text("SET FOREIGN_KEY_CHECKS = 1;"))
         db.session.commit()
         
         # 1. Create baseline accounts
@@ -140,8 +147,14 @@ def run_endpoint_audit():
             "password": "Password123!",
             "full_name": "New Volunteer",
             "role": "DONOR",
-            "organization_name": "New Volunteer Kitchen",
-            "org_type": "RESTAURANT"
+            "organization": {
+                "name": "New Volunteer Kitchen",
+                "type": "RESTAURANT",
+                "address": "12 Residency Road",
+                "city": "Bangalore",
+                "state": "Karnataka",
+                "postal_code": "560025"
+            }
         })
         
         # Login Donor
@@ -173,7 +186,13 @@ def run_endpoint_audit():
             "full_name": "Chef Ramesh G.",
             "phone": "+91 9845012399"
         })
-        check("Auth Logout", "POST", "/api/v1/auth/logout", 200, headers=donor_headers)
+        # Test logout with a dedicated token so donor_headers remains valid for subsequent modules
+        r_temp = check("Login Temp For Logout Test", "POST", "/api/v1/auth/login", 200, json_data={
+            "email": "donor.audit@shareplate.org",
+            "password": "DonorPass123!"
+        })
+        temp_headers = {"Authorization": f"Bearer {r_temp.get_json()['access_token']}"}
+        check("Auth Logout", "POST", "/api/v1/auth/logout", 200, headers=temp_headers)
 
         # -------------------------------------------------------------
         # MODULE 3: ORGANIZATIONS

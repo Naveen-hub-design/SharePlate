@@ -46,6 +46,8 @@ export const authApi = {
   register: (data: any) => apiClient.post('/auth/register', data),
   getMe: () => apiClient.get('/auth/me'),
   updateProfile: (data: any) => apiClient.put('/auth/profile', data),
+  logout: (data?: { refresh_token?: string }) => apiClient.post('/auth/logout', data || {}),
+  refreshToken: (data?: { refresh_token?: string }) => apiClient.post('/auth/refresh', data || {}),
 };
 
 // Organization Endpoints

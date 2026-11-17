@@ -10,7 +10,8 @@ import {
   Droplet, 
   ShieldCheck, 
   Info,
-  Calendar
+  Calendar,
+  AlertTriangle
 } from 'lucide-react';
 import { 
   AreaChart, 
@@ -31,14 +32,17 @@ const PIE_COLORS = ['#1B4332', '#2D6A4F', '#40916C', '#D97706', '#F59E0B', '#3B8
 export const ImpactAnalyticsPage: React.FC = () => {
   const [impact, setImpact] = useState<ImpactAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchImpact = async () => {
       try {
         const res = await analyticsApi.getImpact();
         setImpact(res.data.impact);
-      } catch (e) {
+        setError(null);
+      } catch (e: any) {
         console.error(e);
+        setError(e?.response?.data?.error || 'Failed to load impact data. Please try again.');
       } finally {
         setLoading(false);
       }
@@ -55,6 +59,21 @@ export const ImpactAnalyticsPage: React.FC = () => {
     );
   }
 
+  if (error) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
+        <AlertTriangle className="w-10 h-10 text-amber-500" />
+        <p className="text-sm font-semibold text-stone-700">{error}</p>
+        <button
+          onClick={() => { setLoading(true); setError(null); }}
+          className="text-xs font-bold text-[#1B4332] underline"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
   // Prepare chart data
   const categoryData = impact?.categories_distribution
     ? Object.entries(impact.categories_distribution).map(([name, value]) => ({
@@ -63,15 +82,10 @@ export const ImpactAnalyticsPage: React.FC = () => {
       }))
     : [];
 
-  const trendData = impact?.monthly_trends && impact.monthly_trends.length > 0
+  // Use only real data — empty array when no completed donations yet
+  const trendData = (impact?.monthly_trends && impact.monthly_trends.length > 0)
     ? impact.monthly_trends
-    : [
-        { month: 'Jun 2026', portions_collected: 850, completed_rescues: 24 },
-        { month: 'Jul 2026', portions_collected: 1420, completed_rescues: 41 },
-        { month: 'Aug 2026', portions_collected: 2300, completed_rescues: 65 },
-        { month: 'Sep 2026', portions_collected: 3410, completed_rescues: 92 },
-        { month: 'Oct 2026', portions_collected: impact?.total_quantity_collected || 4800, completed_rescues: impact?.completed_donations_count || 135 },
-      ];
+    : [];
 
   const estimatedKg = (impact?.total_quantity_collected || 0) * 0.42;
   const estimatedMiles = ((impact?.estimated_co2_kg_diverted || 0) * 2.5).toFixed(0);
@@ -179,37 +193,45 @@ export const ImpactAnalyticsPage: React.FC = () => {
           </div>
 
           <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={trendData}>
-                <defs>
-                  <linearGradient id="colorPortions" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#1B4332" stopOpacity={0.6} />
-                    <stop offset="95%" stopColor="#1B4332" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F4EFE6" />
-                <XAxis dataKey="month" stroke="#78716C" fontSize={11} tickLine={false} />
-                <YAxis stroke="#78716C" fontSize={11} tickLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#1C1917',
-                    borderRadius: '12px',
-                    color: '#fff',
-                    border: 'none',
-                    fontSize: '12px',
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="portions_collected"
-                  stroke="#1B4332"
-                  strokeWidth={3}
-                  fillOpacity={1}
-                  fill="url(#colorPortions)"
-                  name="Portions Rescued"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+            {trendData.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-stone-400 gap-2">
+                <Calendar className="w-8 h-8 opacity-40" />
+                <p className="text-xs font-semibold">No completed rescues yet this period</p>
+                <p className="text-[11px]">Monthly trends will appear as donations are completed.</p>
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={trendData}>
+                  <defs>
+                    <linearGradient id="colorPortions" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#1B4332" stopOpacity={0.6} />
+                      <stop offset="95%" stopColor="#1B4332" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F4EFE6" />
+                  <XAxis dataKey="month" stroke="#78716C" fontSize={11} tickLine={false} />
+                  <YAxis stroke="#78716C" fontSize={11} tickLine={false} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#1C1917',
+                      borderRadius: '12px',
+                      color: '#fff',
+                      border: 'none',
+                      fontSize: '12px',
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="portions_collected"
+                    stroke="#1B4332"
+                    strokeWidth={3}
+                    fillOpacity={1}
+                    fill="url(#colorPortions)"
+                    name="Portions Rescued"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </div>
 
@@ -222,41 +244,52 @@ export const ImpactAnalyticsPage: React.FC = () => {
             <p className="text-xs text-stone-500 mb-4">Portion distribution by food category</p>
 
             <div className="h-56 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={categoryData.length > 0 ? categoryData : [{ name: 'Cooked Meals', value: 80 }, { name: 'Bakery', value: 20 }]}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={50}
-                    outerRadius={80}
-                    paddingAngle={4}
-                    dataKey="value"
-                  >
-                    {(categoryData.length > 0 ? categoryData : [{ name: 'Cooked Meals' }, { name: 'Bakery' }]).map((_, index) => (
-                      <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#1C1917',
-                      borderRadius: '12px',
-                      color: '#fff',
-                      fontSize: '11px',
-                    }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
+              {categoryData.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center text-stone-400 gap-2">
+                  <p className="text-xs font-semibold">No category data yet</p>
+                  <p className="text-[11px]">Categories will appear after first completed donation.</p>
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={categoryData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={50}
+                      outerRadius={80}
+                      paddingAngle={4}
+                      dataKey="value"
+                    >
+                      {categoryData.map((_, index) => (
+                        <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#1C1917',
+                        borderRadius: '12px',
+                        color: '#fff',
+                        fontSize: '11px',
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </div>
 
           <div className="pt-3 border-t border-stone-100 flex flex-wrap gap-2 text-[10px]">
-            {(categoryData.length > 0 ? categoryData : [{ name: 'Cooked Meals', value: 80 }]).slice(0, 4).map((c, i) => (
-              <span key={c.name} className="flex items-center gap-1 font-semibold text-stone-600">
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} />
-                {c.name}
-              </span>
-            ))}
+            {categoryData.length > 0 ? (
+              categoryData.slice(0, 4).map((c, i) => (
+                <span key={c.name} className="flex items-center gap-1 font-semibold text-stone-600">
+                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} />
+                  {c.name}
+                </span>
+              ))
+            ) : (
+              <span className="text-stone-400 italic">No categories recorded yet</span>
+            )}
           </div>
         </div>
       </div>

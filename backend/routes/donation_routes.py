@@ -23,10 +23,10 @@ def parse_iso_datetime(dt_str):
         return None
 
 def auto_expire_stale_donations():
-    """Helper to automatically transition past-deadline published donations to EXPIRED."""
+    """Helper to automatically transition past-deadline published or reserved donations to EXPIRED."""
     now = utc_now()
     stale_donations = Donation.query.filter(
-        Donation.status.in_(["PUBLISHED", "DRAFT"]),
+        Donation.status.in_(["PUBLISHED", "DRAFT", "RESERVED"]),
         Donation.collection_deadline < now
     ).all()
     for d in stale_donations:

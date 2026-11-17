@@ -27,17 +27,17 @@ export const RegisterPage: React.FC = () => {
   const [orgType, setOrgType] = useState<OrganizationType>(role === 'DONOR' ? 'RESTAURANT' : 'COMMUNITY_KITCHEN');
   const [fssaiLicense, setFssaiLicense] = useState('');
   const [addressLine, setAddressLine] = useState('');
-  const [city, setCity] = useState('Bangalore');
-  const [state, setState] = useState('Karnataka');
-  const [postalCode, setPostalCode] = useState('560001');
-  const [latitude, setLatitude] = useState('12.9716');
-  const [longitude, setLongitude] = useState('77.5946');
+  const [city, setCity] = useState('');
+  const [state, setState] = useState('');
+  const [postalCode, setPostalCode] = useState('');
+  const [latitude, setLatitude] = useState('');
+  const [longitude, setLongitude] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!fullName || !email || !password || !orgName || !addressLine) {
-      toast.error('Please complete all required fields.');
+    if (!fullName || !email || !password || !orgName || !addressLine || !city) {
+      toast.error('Please complete all required fields including organization address and city.');
       return;
     }
 
@@ -55,13 +55,14 @@ export const RegisterPage: React.FC = () => {
           fssai_license_number: fssaiLicense.trim() || undefined,
           registration_number: role === 'RECEIVER' ? fssaiLicense.trim() : undefined,
           address_line: addressLine.trim(),
+          address: addressLine.trim(),
           city: city.trim(),
-          state: state.trim(),
-          postal_code: postalCode.trim(),
-          latitude: parseFloat(latitude) || 12.9716,
-          longitude: parseFloat(longitude) || 77.5946,
+          state: state.trim() || undefined,
+          postal_code: postalCode.trim() || undefined,
+          latitude: latitude.trim() ? parseFloat(latitude) : undefined,
+          longitude: longitude.trim() ? parseFloat(longitude) : undefined,
           contact_person: fullName.trim(),
-          contact_phone: phone.trim() || '+91 98765 00000',
+          contact_phone: phone.trim() || undefined,
           contact_email: email.trim(),
         },
       };
@@ -292,12 +293,14 @@ export const RegisterPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">City</label>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">City *</label>
                 <input
                   type="text"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-stone-300 text-xs sm:text-sm"
+                  placeholder="e.g. Bangalore"
+                  className="w-full p-2.5 rounded-xl border border-stone-300 focus:border-[#1B4332] outline-none text-xs sm:text-sm"
+                  required
                 />
               </div>
 

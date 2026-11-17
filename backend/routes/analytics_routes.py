@@ -1,4 +1,5 @@
 import datetime
+import calendar
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from backend.extensions import db
@@ -15,6 +16,76 @@ analytics_bp = Blueprint("analytics", __name__, url_prefix="/api/v1/analytics")
 # Environmental conversions per UN FAO & WRAP benchmarks
 KG_PER_PORTION_ESTIMATE = 0.42 # approx 420g average meal weight
 CO2E_KG_PER_KG_FOOD = 2.5 # approx 2.5 kg CO2 equivalent saved per kg food diverted from landfill
+
+
+def _build_monthly_trends(months: int = 6) -> list:
+    """
+    Build monthly trend data for the last `months` calendar months using real DB data.
+    Uses dialect-aware SQL for SQLite vs PostgreSQL.
+    Returns a list of dicts: [{month, portions_collected, completed_rescues}, ...]
+    """
+    now = datetime.datetime.utcnow()
+    # Build the list of (year, month) tuples for the last N months
+    month_slots = []
+    for i in range(months - 1, -1, -1):
+        # Subtract i months
+        month_dt = (now.replace(day=1) - datetime.timedelta(days=1 if i == 0 else 0))
+        # Walk back i months from now
+        y = now.year
+        m = now.month - i
+        while m <= 0:
+            m += 12
+            y -= 1
+        month_slots.append((y, m))
+
+    is_sqlite = "sqlite" in db.engine.url.drivername
+
+    if is_sqlite:
+        # strftime('%Y-%m', created_at) works for SQLite
+        portions_query = db.session.query(
+            db.func.strftime("%Y-%m", Donation.created_at).label("ym"),
+            db.func.sum(Donation.collected_portions).label("total_portions"),
+        ).filter(
+            Donation.status == "COMPLETED"
+        ).group_by("ym").all()
+
+        rescues_query = db.session.query(
+            db.func.strftime("%Y-%m", Donation.created_at).label("ym"),
+            db.func.count(Donation.id).label("count"),
+        ).filter(
+            Donation.status == "COMPLETED"
+        ).group_by("ym").all()
+    else:
+        # PostgreSQL: to_char(created_at, 'YYYY-MM')
+        portions_query = db.session.query(
+            db.func.to_char(Donation.created_at, "YYYY-MM").label("ym"),
+            db.func.sum(Donation.collected_portions).label("total_portions"),
+        ).filter(
+            Donation.status == "COMPLETED"
+        ).group_by("ym").all()
+
+        rescues_query = db.session.query(
+            db.func.to_char(Donation.created_at, "YYYY-MM").label("ym"),
+            db.func.count(Donation.id).label("count"),
+        ).filter(
+            Donation.status == "COMPLETED"
+        ).group_by("ym").all()
+
+    # Index by "YYYY-MM"
+    portions_by_month = {row.ym: int(row.total_portions or 0) for row in portions_query}
+    rescues_by_month = {row.ym: int(row.count or 0) for row in rescues_query}
+
+    trends = []
+    for y, m in month_slots:
+        ym_key = f"{y:04d}-{m:02d}"
+        month_label = datetime.date(y, m, 1).strftime("%b %Y")  # e.g. "Nov 2026"
+        trends.append({
+            "month": month_label,
+            "portions_collected": portions_by_month.get(ym_key, 0),
+            "completed_rescues": rescues_by_month.get(ym_key, 0),
+        })
+
+    return trends
 
 @analytics_bp.route("/impact", methods=["GET"])
 def get_platform_impact():
@@ -63,13 +134,7 @@ def get_platform_impact():
         "estimated_meals_distributed": int(total_collected_portions),
         "estimated_co2_kg_diverted": estimated_co2e_saved_kg,
         "categories_distribution": {c["category"]: c["portions"] for c in category_distribution},
-        "monthly_trends": [
-            {"month": "Jun 2026", "portions_collected": 850, "completed_rescues": 24},
-            {"month": "Jul 2026", "portions_collected": 1420, "completed_rescues": 41},
-            {"month": "Aug 2026", "portions_collected": 2300, "completed_rescues": 65},
-            {"month": "Sep 2026", "portions_collected": 3410, "completed_rescues": 92},
-            {"month": "Oct 2026", "portions_collected": int(total_collected_portions), "completed_rescues": completed_donations_count},
-        ]
+        "monthly_trends": _build_monthly_trends(months=6)
     }
 
     return jsonify({
