@@ -53,7 +53,7 @@ export const DonationCard: React.FC<DonationCardProps> = ({ donation, showMatchS
   );
 
   return (
-    <div className="group bg-white rounded-2xl border border-stone-200/80 hover:border-emerald-300 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col overflow-hidden">
+    <div className="group bg-white rounded-2xl border border-stone-200/80 hover:border-emerald-300 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-[transform,box-shadow,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] flex flex-col overflow-hidden">
       {/* Photo Header */}
       <div className="relative h-48 bg-stone-100 overflow-hidden">
         {donation.image_url ? (

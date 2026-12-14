@@ -17,42 +17,16 @@ import {
   Search,
   Building2
 } from 'lucide-react';
-import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
-import L from 'leaflet';
+import { CityMap } from './CityMap';
 import { routeApi } from '../api/client';
 import type { RouteDirectionResponse, TransportMode, GeocodeResult, Donation } from '../types';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 
-// Custom icons
-const donorIcon = new L.DivIcon({
-  html: `<div style="background-color: #DC2626; width: 34px; height: 34px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 16px;">🍲</div>`,
-  className: 'custom-donor-pin',
-  iconSize: [34, 34],
-  iconAnchor: [17, 17],
-  popupAnchor: [0, -18],
-});
+// Custom HTML marker templates for CityMap
+const donorMarkerHtml = `<div style="background-color: #DC2626; width: 36px; height: 36px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 12px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 16px;">🍲</div>`;
 
-const receiverIcon = new L.DivIcon({
-  html: `<div style="background-color: #1B4332; width: 34px; height: 34px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 16px;">🏢</div>`,
-  className: 'custom-receiver-pin',
-  iconSize: [34, 34],
-  iconAnchor: [17, 17],
-  popupAnchor: [0, -18],
-});
-
-// Helper component to auto-fit bounds on route change
-const AutoFitBounds: React.FC<{ points: [number, number][] }> = ({ points }) => {
-  const map = useMap();
-  useEffect(() => {
-    if (points && points.length > 0) {
-      const bounds = L.latLngBounds(points.map(([lat, lng]) => [lat, lng]));
-      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
-      setTimeout(() => map.invalidateSize(), 150);
-    }
-  }, [points, map]);
-  return null;
-};
+const receiverMarkerHtml = `<div style="background-color: #1B4332; width: 36px; height: 36px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 12px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 16px;">🏢</div>`;
 
 interface RescueRouteModalProps {
   isOpen: boolean;
@@ -273,51 +247,39 @@ export const RescueRouteModal: React.FC<RescueRouteModalProps> = ({
           {/* Left Column: Interactive Leaflet Route Map */}
           <div className="lg:col-span-7 relative h-72 sm:h-96 lg:h-full bg-stone-100 border-b lg:border-b-0 lg:border-r border-stone-200">
             {routeData?.route_coordinates ? (
-              <MapContainer
+              <CityMap
                 center={[(origin.lat + destLat) / 2, (origin.lng + destLng) / 2]}
                 zoom={12}
-                scrollWheelZoom={false}
-                className="w-full h-full"
-              >
-                <TileLayer
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-
-                {/* Receiver / Origin Marker */}
-                <Marker position={[origin.lat, origin.lng]} icon={receiverIcon}>
-                  <Popup>
-                    <div className="p-1 text-xs">
-                      <strong className="block text-emerald-900 font-bold">🟢 Origin Point</strong>
-                      <span>{origin.label}</span>
-                    </div>
-                  </Popup>
-                </Marker>
-
-                {/* Donor / Destination Marker */}
-                <Marker position={[destLat, destLng]} icon={donorIcon}>
-                  <Popup>
-                    <div className="p-1 text-xs">
-                      <strong className="block text-red-900 font-bold">🍲 Donor Pickup Bay</strong>
-                      <span>{donation.donor_organization?.name || donation.title}</span>
-                      <p className="text-[11px] text-stone-500 mt-1">{donation.collection_address}</p>
-                    </div>
-                  </Popup>
-                </Marker>
-
-                {/* Polyline Route */}
-                <Polyline
-                  positions={routeData.route_coordinates}
-                  pathOptions={{
+                mapStyle="street"
+                enable3DBuildings={true}
+                fitBoundsPoints={routeData.route_coordinates}
+                markers={[
+                  {
+                    id: 'origin',
+                    lat: origin.lat,
+                    lng: origin.lng,
+                    html: receiverMarkerHtml,
+                    popupHtml: `<div style="padding:4px;font-size:12px;"><strong style="display:block;color:#064e3b;">🟢 Origin Point</strong><span>${origin.label}</span></div>`,
+                  },
+                  {
+                    id: 'dest',
+                    lat: destLat,
+                    lng: destLng,
+                    html: donorMarkerHtml,
+                    popupHtml: `<div style="padding:4px;font-size:12px;"><strong style="display:block;color:#7f1d1d;">🍲 Donor Pickup Bay</strong><span>${donation.donor_organization?.name || donation.title}</span><p style="font-size:11px;color:#78716c;margin-top:4px;">${donation.collection_address}</p></div>`,
+                  },
+                ]}
+                routes={[
+                  {
+                    id: 'rescue-route',
+                    coordinates: routeData.route_coordinates,
                     color: '#1B4332',
-                    weight: 5,
-                    opacity: 0.85,
-                    dashArray: mode === 'walking' ? '8, 8' : undefined,
-                  }}
-                />
-
-                <AutoFitBounds points={routeData.route_coordinates} />
-              </MapContainer>
+                    width: 5,
+                    dashed: mode === 'walking',
+                  },
+                ]}
+                className="w-full h-full"
+              />
             ) : (
               <div className="h-full flex items-center justify-center">
                 <div className="w-8 h-8 border-4 border-[#1B4332]/20 border-t-[#1B4332] rounded-full animate-spin" />

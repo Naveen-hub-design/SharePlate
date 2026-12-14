@@ -18,18 +18,19 @@ import {
   ChevronRight,
   Sparkles,
   ExternalLink,
-  Utensils
+  Utensils,
+  Box,
+  Mountain
 } from 'lucide-react';
-import { MapContainer, TileLayer, Marker, Popup, Circle, Polyline, useMap } from 'react-leaflet';
-import L from 'leaflet';
+import { CityMap, type CityMapStyle, type CityMapMarker, type CityMapRoute, type CityMapCircle } from '../components/CityMap';
 import { routeApi } from '../api/client';
 import type { Donation } from '../types';
 import { RescueRouteModal } from '../components/RescueRouteModal';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
-// Custom icons
-const createDonationIcon = (category: string, isUrgent: boolean) => {
+// Custom HTML marker templates for CityMap
+const createDonationHtml = (category: string, isUrgent: boolean) => {
   let emoji = '🍲';
   let bgColor = '#DC2626';
   if (category === 'BAKERY_AND_BREAD') { emoji = '🥖'; bgColor = '#D97706'; }
@@ -41,67 +42,16 @@ const createDonationIcon = (category: string, isUrgent: boolean) => {
     ? `<span style="position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background-color: #EF4444; border: 2px solid white; animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>`
     : '';
 
-  return new L.DivIcon({
-    html: `<div style="position: relative; background-color: ${bgColor}; width: 38px; height: 38px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 12px rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer;">
-      ${emoji}
-      ${ringHtml}
-    </div>`,
-    className: 'live-donation-marker',
-    iconSize: [38, 38],
-    iconAnchor: [19, 19],
-    popupAnchor: [0, -20],
-  });
+  return `<div style="position: relative; background-color: ${bgColor}; width: 38px; height: 38px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 12px rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer;">${emoji}${ringHtml}</div>`;
 };
 
-const ngoIcon = new L.DivIcon({
-  html: `<div style="background-color: #1B4332; width: 36px; height: 36px; border-radius: 12px; border: 3px solid white; box-shadow: 0 4px 12px rgba(27,67,50,0.45); display: flex; align-items: center; justify-content: center; color: white; font-size: 17px; cursor: pointer;">
-    🏢
-  </div>`,
-  className: 'live-ngo-marker',
-  iconSize: [36, 36],
-  iconAnchor: [18, 18],
-  popupAnchor: [0, -18],
-});
+const ngoMarkerHtml = `<div style="background-color: #1B4332; width: 36px; height: 36px; border-radius: 12px; border: 3px solid white; box-shadow: 0 4px 12px rgba(27,67,50,0.45); display: flex; align-items: center; justify-content: center; color: white; font-size: 17px; cursor: pointer;">🏢</div>`;
 
-const vehicleVanIcon = new L.DivIcon({
-  html: `<div style="background-color: #0284C7; width: 40px; height: 40px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 14px rgba(2,132,199,0.5); display: flex; align-items: center; justify-content: center; color: white; font-size: 18px; cursor: pointer;">
-    🚐
-  </div>`,
-  className: 'live-courier-van',
-  iconSize: [40, 40],
-  iconAnchor: [20, 20],
-  popupAnchor: [0, -20],
-});
+const vehicleVanHtml = `<div style="background-color: #0284C7; width: 40px; height: 40px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 14px rgba(2,132,199,0.5); display: flex; align-items: center; justify-content: center; color: white; font-size: 18px; cursor: pointer;">🚐</div>`;
 
-const vehicleBikeIcon = new L.DivIcon({
-  html: `<div style="background-color: #7C3AED; width: 36px; height: 36px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 12px rgba(124,58,237,0.5); display: flex; align-items: center; justify-content: center; color: white; font-size: 17px; cursor: pointer;">
-    🛵
-  </div>`,
-  className: 'live-courier-bike',
-  iconSize: [36, 36],
-  iconAnchor: [18, 18],
-  popupAnchor: [0, -18],
-});
+const vehicleBikeHtml = `<div style="background-color: #7C3AED; width: 36px; height: 36px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 12px rgba(124,58,237,0.5); display: flex; align-items: center; justify-content: center; color: white; font-size: 17px; cursor: pointer;">🛵</div>`;
 
-const userBeaconIcon = new L.DivIcon({
-  html: `<div style="position: relative; width: 24px; height: 24px; background: #059669; border: 3px solid white; border-radius: 50%; box-shadow: 0 0 16px rgba(5, 150, 105, 0.9);">
-    <div style="position: absolute; transform: scale(2.4); width: 100%; height: 100%; border-radius: 50%; background: rgba(5, 150, 105, 0.25); animation: ping 2s infinite;"></div>
-  </div>`,
-  className: 'live-user-beacon',
-  iconSize: [24, 24],
-  iconAnchor: [12, 12],
-});
-
-// Helper component for map programmatic flight
-const MapController: React.FC<{ center: [number, number]; zoom?: number }> = ({ center, zoom = 13 }) => {
-  const map = useMap();
-  useEffect(() => {
-    if (center && center[0] && center[1]) {
-      map.flyTo(center, zoom, { duration: 1.0 });
-    }
-  }, [center, zoom, map]);
-  return null;
-};
+const userBeaconHtml = `<div style="position: relative; width: 24px; height: 24px; background: #059669; border: 3px solid white; border-radius: 50%; box-shadow: 0 0 16px rgba(5, 150, 105, 0.9);"><div style="position: absolute; transform: scale(2.4); width: 100%; height: 100%; border-radius: 50%; background: rgba(5, 150, 105, 0.25); animation: ping 2s infinite;"></div></div>`;
 
 export const LiveMapPage: React.FC = () => {
   const [radarData, setRadarData] = useState<any>(null);
@@ -115,7 +65,9 @@ export const LiveMapPage: React.FC = () => {
   const [showDonations, setShowDonations] = useState(true);
   const [showNGOs, setShowNGOs] = useState(true);
   const [showHotspots, setShowHotspots] = useState(true);
-  const [mapStyle, setMapStyle] = useState<'standard' | 'dark' | 'humanitarian'>('standard');
+  const [mapStyle, setMapStyle] = useState<CityMapStyle>('street');
+  const [enable3DBuildings, setEnable3DBuildings] = useState(true);
+  const [enable3DTerrain, setEnable3DTerrain] = useState(false);
 
   // Sidebar toggle
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -173,15 +125,7 @@ export const LiveMapPage: React.FC = () => {
     );
   };
 
-  const getTileUrl = () => {
-    if (mapStyle === 'dark') {
-      return 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-    }
-    if (mapStyle === 'humanitarian') {
-      return 'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png';
-    }
-    return 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-  };
+  const getTileUrl = () => '';
 
   const formatCountdown = (totalSec: number) => {
     if (totalSec <= 0) return 'Expired';
@@ -400,12 +344,12 @@ export const LiveMapPage: React.FC = () => {
           {/* Basemap Style Switcher */}
           <div className="bg-stone-900/90 backdrop-blur-md p-1.5 rounded-2xl border border-stone-800 shadow-xl flex gap-1 text-[11px] font-bold">
             <button
-              onClick={() => setMapStyle('standard')}
+              onClick={() => setMapStyle('street')}
               className={`px-2.5 py-1 rounded-xl transition-all ${
-                mapStyle === 'standard' ? 'bg-[#1B4332] text-white shadow' : 'text-stone-400 hover:text-white'
+                mapStyle === 'street' ? 'bg-[#1B4332] text-white shadow' : 'text-stone-400 hover:text-white'
               }`}
             >
-              OSM Light
+              🗺️ Street 3D
             </button>
             <button
               onClick={() => setMapStyle('dark')}
@@ -416,12 +360,12 @@ export const LiveMapPage: React.FC = () => {
               🌙 Dark Ops
             </button>
             <button
-              onClick={() => setMapStyle('humanitarian')}
+              onClick={() => setMapStyle('satellite')}
               className={`px-2.5 py-1 rounded-xl transition-all ${
-                mapStyle === 'humanitarian' ? 'bg-[#1B4332] text-white shadow' : 'text-stone-400 hover:text-white'
+                mapStyle === 'satellite' ? 'bg-[#1B4332] text-white shadow' : 'text-stone-400 hover:text-white'
               }`}
             >
-              Clean
+              🛰️ Satellite
             </button>
           </div>
 
@@ -488,181 +432,147 @@ export const LiveMapPage: React.FC = () => {
         </div>
 
         {/* Map Canvas */}
-        <div className="w-full h-full">
-          <MapContainer
+        <div className="w-full h-full relative">
+          {/* Floating City Maps Style & 3D Controls */}
+          <div className="absolute bottom-6 left-4 z-20 flex flex-wrap items-center gap-2">
+            <div className="bg-white/90 backdrop-blur-md border border-stone-200/80 shadow-xl rounded-2xl p-1 flex items-center gap-1">
+              {(['street', 'satellite', 'dark'] as CityMapStyle[]).map((style) => (
+                <button
+                  key={style}
+                  type="button"
+                  onClick={() => setMapStyle(style)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold capitalize transition-all ${
+                    mapStyle === style
+                      ? 'bg-[#1B4332] text-white shadow-sm'
+                      : 'text-stone-600 hover:bg-stone-100'
+                  }`}
+                >
+                  {style}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setEnable3DBuildings((v) => !v)}
+              className={`px-3 py-2 rounded-2xl text-xs font-bold shadow-xl border flex items-center gap-1.5 transition-all ${
+                enable3DBuildings
+                  ? 'bg-[#1B4332] text-white border-[#1B4332]'
+                  : 'bg-white/90 backdrop-blur-md text-stone-700 border-stone-200/80 hover:bg-stone-100'
+              }`}
+              title="Toggle 3D Buildings"
+            >
+              <Box className="w-3.5 h-3.5" />
+              3D
+            </button>
+            <button
+              type="button"
+              onClick={() => setEnable3DTerrain((v) => !v)}
+              className={`px-3 py-2 rounded-2xl text-xs font-bold shadow-xl border flex items-center gap-1.5 transition-all ${
+                enable3DTerrain
+                  ? 'bg-[#1B4332] text-white border-[#1B4332]'
+                  : 'bg-white/90 backdrop-blur-md text-stone-700 border-stone-200/80 hover:bg-stone-100'
+              }`}
+              title="Toggle 3D Terrain"
+            >
+              <Mountain className="w-3.5 h-3.5" />
+              Terrain
+            </button>
+          </div>
+
+          <CityMap
             center={mapCenter}
             zoom={zoomLevel}
-            scrollWheelZoom={true}
-            className="w-full h-full"
-          >
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-              url={getTileUrl()}
-            />
-
-            <MapController center={mapCenter} zoom={zoomLevel} />
-
-            {/* User GPS beacon */}
-            {userLocation && (
-              <Marker position={[userLocation.lat, userLocation.lng]} icon={userBeaconIcon}>
-                <Popup>
-                  <div className="p-1 text-xs text-stone-900">
-                    <strong>📍 Your Live GPS Point</strong>
-                  </div>
-                </Popup>
-              </Marker>
-            )}
-
-            {/* Hotspots */}
-            {showHotspots &&
-              radarData?.hotspots?.map((h: any, idx: number) => (
-                <Circle
-                  key={idx}
-                  center={[h.lat, h.lng]}
-                  radius={1200}
-                  pathOptions={{
+            mapStyle={mapStyle}
+            enable3DBuildings={enable3DBuildings}
+            enable3DTerrain={enable3DTerrain}
+            circles={
+              showHotspots && radarData?.hotspots
+                ? radarData.hotspots.map((h: any, idx: number): CityMapCircle => ({
+                    id: `hotspot-${idx}`,
+                    lat: h.lat,
+                    lng: h.lng,
+                    radiusMeters: 1200,
                     color: '#EF4444',
-                    fillColor: '#EF4444',
-                    fillOpacity: 0.12,
-                    weight: 1.5,
-                    dashArray: '3, 6',
-                  }}
-                >
-                  <Popup>
-                    <div className="p-1 text-xs text-stone-900">
-                      <strong className="block text-red-700 font-bold">🔥 Surplus Food Generation Hotspot</strong>
-                      <span>{h.name}</span>
-                      <p className="text-[11px] text-stone-600 mt-1">
-                        Avg daily rescue potential: <strong>~{h.daily_rescued_kg} kg</strong>
-                      </p>
-                    </div>
-                  </Popup>
-                </Circle>
-              ))}
-
-            {/* Active Couriers */}
-            {showCouriers &&
-              radarData?.active_couriers?.map((c: any) => (
-                <React.Fragment key={c.id}>
-                  <Marker
-                    position={[c.current_lat, c.current_lng]}
-                    icon={c.mode === 'motorcycle' ? vehicleBikeIcon : vehicleVanIcon}
-                  >
-                    <Popup maxWidth={260}>
-                      <div className="p-1.5 space-y-2 text-stone-900 text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 font-bold text-[10px]">
-                            {c.vehicle_type}
-                          </span>
-                          <span className="font-bold text-sky-700">ETA: {c.eta_minutes} min</span>
-                        </div>
-                        <h4 className="font-bold text-sm">{c.driver_name}</h4>
-                        <p className="text-stone-600 text-[11px]">
-                          <strong>Cargo:</strong> {c.cargo}
-                        </p>
-                        <div className="p-2 bg-stone-50 rounded-xl border border-stone-200 text-[11px] space-y-1">
-                          <div>From: <strong>{c.origin_name}</strong></div>
-                          <div>To: <strong>{c.destination_name}</strong></div>
-                          <div className="pt-1 border-t border-stone-200 text-emerald-800 font-semibold flex items-center gap-1">
-                            <Thermometer className="w-3.5 h-3.5 text-red-500" />
-                            {c.temperature_celsius}°C • {c.safety_status.replace(/_/g, ' ')}
-                          </div>
-                        </div>
+                    fillOpacity: 0.14,
+                  }))
+                : []
+            }
+            routes={
+              showCouriers && radarData?.active_couriers
+                ? radarData.active_couriers.map((c: any): CityMapRoute => ({
+                    id: `courier-route-${c.id}`,
+                    coordinates: [c.origin_coords, [c.current_lat, c.current_lng], c.destination_coords],
+                    color: c.mode === 'motorcycle' ? '#7C3AED' : '#0284C7',
+                    width: 4,
+                  }))
+                : []
+            }
+            markers={[
+              ...(userLocation
+                ? [
+                    {
+                      id: 'user-gps',
+                      lat: userLocation.lat,
+                      lng: userLocation.lng,
+                      html: userBeaconHtml,
+                      popupHtml: '<div style="padding:4px;font-size:12px;"><strong>📍 Your Live GPS Point</strong></div>',
+                    } as CityMapMarker,
+                  ]
+                : []),
+              ...(showCouriers && radarData?.active_couriers
+                ? radarData.active_couriers.map((c: any): CityMapMarker => ({
+                    id: `courier-${c.id}`,
+                    lat: c.current_lat,
+                    lng: c.current_lng,
+                    html: c.mode === 'motorcycle' ? vehicleBikeHtml : vehicleVanHtml,
+                    popupHtml: `<div style="padding:6px;font-size:12px;max-width:240px;">
+                      <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                        <span style="background:#e0f2fe;color:#0c4a6e;padding:2px 8px;border-radius:999px;font-weight:700;font-size:10px;">${c.vehicle_type}</span>
+                        <span style="color:#0369a1;font-weight:700;">ETA: ${c.eta_minutes} min</span>
                       </div>
-                    </Popup>
-                  </Marker>
-
-                  {/* Draw live route line for active courier */}
-                  <Polyline
-                    positions={[c.origin_coords, [c.current_lat, c.current_lng], c.destination_coords]}
-                    pathOptions={{
-                      color: c.mode === 'motorcycle' ? '#7C3AED' : '#0284C7',
-                      weight: 4,
-                      opacity: 0.7,
-                      dashArray: '6, 6',
-                    }}
-                  />
-                </React.Fragment>
-              ))}
-
-            {/* Verified NGO Hubs */}
-            {showNGOs &&
-              radarData?.ngo_hubs?.map((org: any) => (
-                <Marker
-                  key={org.id}
-                  position={[org.latitude, org.longitude]}
-                  icon={ngoIcon}
-                >
-                  <Popup maxWidth={260}>
-                    <div className="p-1 text-stone-900 text-xs space-y-1.5">
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-[#1B4332] font-bold text-[10px] inline-block">
-                        Verified Community Kitchen / Shelter
-                      </span>
-                      <h4 className="font-bold text-sm">{org.name}</h4>
-                      <p className="text-stone-500 text-[11px]">{org.address}, {org.city}</p>
-                      <div className="pt-1 border-t border-stone-200 text-[11px] text-stone-600">
-                        Daily Capacity: <strong>{org.capacity?.servings_per_day || 250} meals/day</strong>
+                      <strong style="font-size:13px;">${c.driver_name}</strong>
+                      <div style="color:#57534e;font-size:11px;margin-top:2px;">Cargo: ${c.cargo}</div>
+                      <div style="margin-top:6px;padding:6px;background:#fafaf9;border-radius:8px;font-size:11px;">
+                        <div>From: <strong>${c.origin_name}</strong></div>
+                        <div>To: <strong>${c.destination_name}</strong></div>
                       </div>
-                    </div>
-                  </Popup>
-                </Marker>
-              ))}
-
-            {/* Published Donations */}
-            {showDonations &&
-              radarData?.active_donations?.map((d: any) => {
-                const isUrgent = d.seconds_remaining < 7200;
-                return (
-                  <Marker
-                    key={d.id}
-                    position={[d.latitude, d.longitude]}
-                    icon={createDonationIcon(d.category, isUrgent)}
-                  >
-                    <Popup maxWidth={260}>
-                      <div className="p-1.5 text-stone-900 text-xs space-y-2">
-                        {d.image_url && (
-                          <div className="h-24 w-full rounded-lg overflow-hidden bg-stone-100">
-                            <img src={d.image_url} alt={d.title} className="w-full h-full object-cover" />
-                          </div>
-                        )}
-                        <div>
-                          <span className="text-[10px] font-bold uppercase text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
-                            {d.category.replace(/_/g, ' ')}
-                          </span>
-                          <h4 className="font-bold text-sm mt-1">{d.title}</h4>
-                          <p className="text-stone-600 text-[11px]">{d.donor_name}</p>
-                        </div>
-                        <div className="pt-1.5 border-t border-stone-200 flex justify-between items-center text-[11px]">
-                          <span className="font-bold text-emerald-800">
-                            {d.remaining_quantity} {d.unit} available
-                          </span>
-                          <span className="text-amber-700 font-semibold flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {formatCountdown(d.seconds_remaining)}
-                          </span>
-                        </div>
-                        <div className="pt-1 flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setRouteModalDonation(d)}
-                            className="flex-1 py-1.5 bg-[#1B4332] text-white rounded-lg text-center font-bold text-[10px] flex items-center justify-center gap-1"
-                          >
-                            <Navigation className="w-3 h-3" />
-                            Route Planner
-                          </button>
-                          <Link
-                            to={`/donations/${d.id}`}
-                            className="flex-1 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-lg text-center font-bold text-[10px]"
-                          >
-                            Claim Food
-                          </Link>
-                        </div>
-                      </div>
-                    </Popup>
-                  </Marker>
-                );
-              })}
-          </MapContainer>
+                    </div>`,
+                  }))
+                : []),
+              ...(showNGOs && radarData?.ngo_hubs
+                ? radarData.ngo_hubs.map((org: any): CityMapMarker => ({
+                    id: `ngo-${org.id}`,
+                    lat: org.latitude,
+                    lng: org.longitude,
+                    html: ngoMarkerHtml,
+                    popupHtml: `<div style="padding:4px;font-size:12px;max-width:240px;">
+                      <span style="background:#d1fae5;color:#1B4332;padding:2px 8px;border-radius:999px;font-weight:700;font-size:10px;">Verified NGO Hub</span>
+                      <div style="font-weight:700;font-size:13px;margin-top:4px;">${org.name}</div>
+                      <div style="color:#78716c;font-size:11px;">${org.address}, ${org.city}</div>
+                    </div>`,
+                  }))
+                : []),
+              ...(showDonations && radarData?.active_donations
+                ? radarData.active_donations.map((d: any): CityMapMarker => {
+                    const isUrgent = d.seconds_remaining < 7200;
+                    return {
+                      id: `donation-${d.id}`,
+                      lat: d.latitude,
+                      lng: d.longitude,
+                      html: createDonationHtml(d.category, isUrgent),
+                      onClick: () => setSelectedEntity(d),
+                      popupHtml: `<div style="padding:6px;font-size:12px;max-width:240px;">
+                        <span style="background:#d1fae5;color:#065f46;padding:2px 8px;border-radius:999px;font-weight:700;font-size:10px;text-transform:uppercase;">${d.category.replace(/_/g, ' ')}</span>
+                        <div style="font-weight:700;font-size:13px;margin-top:4px;">${d.title}</div>
+                        <div style="color:#57534e;font-size:11px;">${d.donor_name}</div>
+                        <div style="margin-top:6px;font-size:11px;font-weight:700;color:#065f46;">${d.remaining_quantity} ${d.unit} available</div>
+                      </div>`,
+                    };
+                  })
+                : []),
+            ]}
+            className="w-full h-full"
+          />
         </div>
       </div>
 
